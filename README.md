@@ -1,12 +1,27 @@
 # Byline Studio — Product Management Case Study
-Byline Studio is a front-end prototype of an AI-era creator studio. A creator writes a piece, gets an honest estimate of what it is worth, sets separate prices and permissions for people and AI systems, publishes it, and tracks every use and payout afterwards.
 
-The prototype follows one fictional creator, **Meera Iyer**, an independent journalist, from her draft of **"Where the Rice Goes"** (an investigation into food waste at the fictional Kaveri University canteens) through to her earnings.
+## Live Interactive Demo
 
-> **Everything is fictional or simulated.** The creator, the university, the canteens, the people quoted, the buyers, the AI companies, the topic-demand figures and all the usage data are made up. No real payments happen, and there is no backend.
+**[Launch Byline Studio](https://soumin27.github.io/Byline-studio/)**
+
+Explore the complete product experience:
+- Content valuation and pricing recommendations
+- AI licensing and creator monetization
+- Article publishing and content verification
+- Revenue analytics and usage tracking
+
+**Demo instructions:** Click the green "Publish" button to unlock the Public Page and Usage & Earnings dashboard.
+
+All transactions, users and revenue figures are simulated.
+## Project Overview
+
+Byline Studio is an interactive product management prototype designed to help independent creators value, license and monetize their written content in the AI era.
+
+The platform demonstrates transparent content pricing, configurable AI licensing, content verification, creator monetization and revenue analytics.
+
+This is a front-end prototype with fictional users, simulated transactions and no backend.
 
 ---
-
 ## 1. How to open the prototype
 
 1. **Unzip** the submission: right-click the ZIP → **Extract All…** (Windows), or double-click it (Mac).
