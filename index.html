@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Byline Studio · prototype</title>
+<style>
+  :root{
+    --paper:#f6f3ec; --card:#fffdf8; --ink:#1c1a17; --ink2:#45413a; --muted:#6e685d; --line:#e3dccd; --soft:#efe9dd;
+    --accent:#0e6650; --accent-ink:#fff; --people:#0f8a6c; --ai:#5b5fc7;
+    --good:#1d7a3a; --good-bg:#e7f4ea; --warn:#8a5300; --warn-bg:#fff2d9; --bad:#b3261e; --bad-bg:#fdeceb; --info-bg:#eef0fb;
+    --radius:12px; --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0 0 .4em;line-height:1.2}
+  h2{font-size:1.35rem} h3{font-size:1.05rem}
+  p{margin:.3em 0 .7em}
+  .muted{color:var(--muted)} .small{font-size:.86rem} .tiny{font-size:.78rem}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  /* header */
+  .top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--serif);font-size:20px;font-weight:700}
+  .name{font-family:var(--serif);font-size:1.2rem;font-weight:700;line-height:1}
+  .tag{font-size:.74rem;color:var(--muted)}
+  .pubbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.8rem;background:var(--soft);color:var(--ink2);border:1px solid var(--line)}
+  .pill.live{background:var(--good-bg);color:var(--good);border-color:#bfe0c8}
+  .pill.changed{background:var(--warn-bg);color:var(--warn);border-color:#f0d49c}
+  .btn{border:1px solid var(--line);background:var(--card);padding:7px 13px;border-radius:9px;font-weight:600;font-size:.9rem;line-height:1.2}
+  .btn:hover{border-color:#cfc6b3}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.primary[disabled]{opacity:.45;cursor:default;filter:none}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:5px 10px;font-size:.82rem}
+  .btn.danger{color:var(--bad)}
+  .btn:focus-visible,.seg button:focus-visible,.tabs button:focus-visible{outline:3px solid #8fc7b6;outline-offset:2px}
+  /* tabs */
+  .tabs{display:flex;gap:4px;padding:10px 20px 0;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--paper);scrollbar-width:none}
+  .tabs button{border:0;background:transparent;padding:9px 14px;border-radius:9px 9px 0 0;font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:3px solid transparent}
+  .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);background:var(--card)}
+  main{max-width:1220px;margin:0 auto;padding:20px}
+  .tab{display:none} .tab.active{display:block}
+  .intro{margin:0 0 16px;color:var(--ink2);max-width:780px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+  .grid2.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card + .card{margin-top:14px}
+  .stack > * + *{margin-top:14px}
+  label.field{display:block;font-size:.82rem;font-weight:600;color:var(--ink2);margin-bottom:10px}
+  label.field input,label.field select,label.field textarea{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:400;font-size:.95rem}
+  textarea#draftText{min-height:420px;resize:vertical;font-family:var(--serif);font-size:1.02rem;line-height:1.6}
+  input#draftTitle{font-family:var(--serif);font-size:1.15rem;font-weight:600}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row > label.field{flex:1 1 180px}
+  .demo-tools{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+  .demo-tools .label{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-right:4px}
+  /* value panel */
+  .value-panel{position:sticky;top:120px}
+  .price-big{font-family:var(--serif);font-size:2.3rem;font-weight:700;line-height:1;margin:6px 0 2px}
+  .conf{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:700}
+  .conf.High{background:var(--good-bg);color:var(--good)} .conf.Medium{background:var(--info-bg);color:#3d43a8} .conf.Low{background:var(--warn-bg);color:var(--warn)}
+  .bar{margin:10px 0}
+  .bar .top-line{display:flex;justify-content:space-between;font-size:.88rem;font-weight:600}
+  .bar .track{height:8px;border-radius:99px;background:var(--soft);margin:4px 0 3px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:99px;background:var(--accent);transition:width .35s}
+  .bar .why{font-size:.8rem;color:var(--muted)}
+  .callout{border-radius:10px;padding:11px 13px;font-size:.9rem;margin:10px 0}
+  .callout.warn{background:var(--warn-bg);color:#5d3a00}
+  .callout.bad{background:var(--bad-bg);color:#7a1b15}
+  .callout.good{background:var(--good-bg);color:#14552a}
+  .callout.info{background:var(--info-bg);color:#2d3170}
+  .callout.plain{background:var(--soft);color:var(--ink2)}
+  .callout b{color:inherit}
+  .checks{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:.84rem}
+  .checks li{display:flex;gap:6px;align-items:baseline}
+  .ok{color:var(--good);font-weight:700} .no{color:#a39b8b;font-weight:700}
+  details{font-size:.84rem;color:var(--ink2)} details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+  code,.mono{font-family:var(--mono);font-size:.82rem}
+  /* licence */
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .preset{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;text-align:left;max-width:240px}
+  .preset b{display:block;font-size:.9rem} .preset span{font-size:.76rem;color:var(--muted)}
+  .preset[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .use-row{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+  .use-row + .use-row{margin-top:10px}
+  .use-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .use-head h3{margin:0 0 2px}
+  .use-head p{margin:0 0 10px;font-size:.84rem;color:var(--muted)}
+  .who{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+  .who.person{background:#e2f3ee;color:#0b6b54} .who.ai{background:#e8e9fa;color:#3d42a6}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .seg button{border:0;border-right:1px solid var(--line);background:transparent;padding:8px 4px;font-size:.84rem;font-weight:600;color:var(--ink2)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-checked="true"][data-mode="allow"]{background:#dff1ea;color:#0b5d48}
+  .seg button[aria-checked="true"][data-mode="free"]{background:#e6eefb;color:#234f99}
+  .seg button[aria-checked="true"][data-mode="ask"]{background:#fff0d2;color:#7a4a00}
+  .seg button[aria-checked="true"][data-mode="block"]{background:#fbe3e1;color:#9b2019}
+  .price-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:.88rem}
+  .price-line input{width:110px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .price-line input:disabled{background:var(--soft);color:var(--muted)}
+  .live-note{font-size:.78rem;margin-top:8px;color:var(--warn);font-weight:600}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:6px}
+  pre.json{background:#1d1c1a;color:#ece6d8;border-radius:10px;padding:14px;overflow:auto;font-size:.78rem;line-height:1.5;max-height:520px;margin:0;white-space:pre}
+  .j-key{color:#9ecbff} .j-str{color:#b5e3a1} .j-num{color:#ffcf8a} .j-lit{color:#f5a3c7}
+  .summary{font-family:var(--serif);font-size:1.02rem;line-height:1.6}
+  /* public */
+  .toggle{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .toggle button{border:0;background:transparent;padding:8px 14px;font-weight:600;font-size:.88rem;color:var(--muted)}
+  .toggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  .article h1{font-size:2rem;margin:.2em 0 .3em}
+  .article .body p{font-family:var(--serif);font-size:1.08rem;line-height:1.7;margin:0 0 1em}
+  .byline{display:flex;gap:12px;align-items:center;margin:8px 0 14px}
+  .avatar{width:42px;height:42px;border-radius:50%;background:#d9c9a8;display:grid;place-items:center;font-family:var(--serif);font-weight:700;color:#4a3b1f}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+  .badge{font-size:.76rem;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink2);font-weight:600}
+  .badge.green{background:var(--good-bg);border-color:#bfe0c8;color:var(--good)}
+  .paywall{position:relative;border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+  .paywall:before{content:"";position:absolute;left:0;right:0;top:-44px;height:44px;pointer-events:none;background:linear-gradient(rgba(255,253,248,0),var(--card))}
+  .terms-list{list-style:none;padding:0;margin:0}
+  .terms-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:.88rem}
+  .terms-list li:last-child{border-bottom:0}
+  .perm{font-weight:700;white-space:nowrap}
+  .perm.allow{color:#0b5d48} .perm.free{color:#234f99} .perm.ask{color:#7a4a00} .perm.block{color:#9b2019}
+  .integrity{border-radius:12px;padding:14px;border:1px solid}
+  .integrity.int-ok{background:var(--good-bg);border-color:#bfe0c8}
+  .integrity.int-bad{background:var(--bad-bg);border-color:#f3c0bb}
+  .integrity h3{display:flex;gap:8px;align-items:center;font-family:var(--sans);font-size:1rem}
+  .versions{list-style:none;padding:0;margin:0;font-size:.82rem}
+  .versions li{padding:6px 0;border-bottom:1px solid var(--soft)}
+  .switch{display:flex;gap:8px;align-items:center;font-size:.85rem;cursor:pointer}
+  /* usage */
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi .k{font-size:.78rem;color:var(--muted);font-weight:600}
+  .kpi .v{font-family:var(--serif);font-size:1.7rem;font-weight:700;line-height:1.15}
+  .kpi .s{font-size:.78rem;color:var(--muted)}
+  .kpi.held .v{color:var(--warn)}
+  .sim{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .legend{display:flex;gap:14px;font-size:.82rem;color:var(--ink2);margin:4px 0 6px}
+  .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .chart svg{width:100%;height:auto;display:block}
+  .table-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--soft);white-space:nowrap}
+  th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .st{font-size:.75rem;font-weight:700;padding:2px 7px;border-radius:99px}
+  .st.paid{background:var(--good-bg);color:var(--good)} .st.free{background:#e6eefb;color:#234f99}
+  .st.blocked{background:var(--bad-bg);color:var(--bad)} .st.pending{background:var(--warn-bg);color:var(--warn)} .st.declined{background:var(--soft);color:var(--muted)}
+  .uses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .use-tile{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+  .use-tile .v{font-weight:700;font-size:1.1rem}
+  .deriv{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+  .deriv + .deriv{margin-top:10px}
+  .math{font-family:var(--mono);font-size:.8rem;background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.7;overflow-x:auto}
+  .report{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+  .report + .report{margin-top:10px}
+  .timeline{list-style:none;margin:8px 0;padding:0 0 0 14px;border-left:2px solid var(--line);font-size:.82rem}
+  .timeline li{margin:4px 0}
+  .feed{list-style:none;margin:0;padding:0;font-size:.85rem}
+  .feed li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--soft)}
+  .feed li.new{background:#f2fbf7}
+  .empty{text-align:center;padding:50px 20px}
+  .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--paper);font-size:.78rem;padding:7px 9px;border-radius:8px;z-index:50;display:none;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:10px;font-size:.9rem;opacity:0;transition:.25s;z-index:60;max-width:92vw;pointer-events:none}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  dialog{border:1px solid var(--line);border-radius:14px;padding:20px;max-width:440px;width:92vw;background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(20,18,14,.45)}
+  @media (max-width:900px){
+    .grid2,.grid2.even{grid-template-columns:minmax(0,1fr)}
+    .value-panel{position:static}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .uses{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:560px){
+    main{padding:14px 12px}
+    .top{padding:8px 12px}
+    .tabs{padding:8px 12px 0}
+    .tag{display:none}
+    .seg{grid-template-columns:repeat(2,1fr)}
+    .seg button:nth-child(2){border-right:0}
+    .seg button:nth-child(-n+2){border-bottom:1px solid var(--line)}
+    .checks{grid-template-columns:1fr}
+    .article h1{font-size:1.55rem}
+    .price-big{font-size:1.9rem}
+    textarea#draftText{min-height:320px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">B</span>
+    <div><div class="name">Byline Studio</div><div class="tag">Prototype · fictional creator, buyers &amp; data · payments are simulated</div></div>
+  </div>
+  <div class="pubbar">
+    <span id="status" class="pill">Draft</span>
+    <button id="publishBtn" class="btn primary" data-action="publish">Publish</button>
+    <button id="resetBtn" class="btn ghost small" data-action="reset">Reset demo</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Screens">
+  <button role="tab" data-tab="write">1 · Write &amp; Value</button>
+  <button role="tab" data-tab="licence">2 · Licence</button>
+  <button role="tab" data-tab="public">3 · Public page</button>
+  <button role="tab" data-tab="usage">4 · Usage &amp; earnings</button>
+</nav>
+
+<main>
+  <!-- 1 WRITE & VALUE -->
+  <section id="tab-write" class="tab" role="tabpanel">
+    <p class="intro">Write or paste your piece. The panel on the right estimates what one human read is worth and why. It updates as you type.</p>
+    <div class="grid2">
+      <div class="card">
+        <label class="field">Headline<input id="draftTitle" type="text" autocomplete="off"></label>
+        <div class="row">
+          <label class="field">When did you do the reporting?<input id="draftDate" type="date"></label>
+          <label class="field">AI assistance (shown to buyers)
+            <select id="draftAI">
+              <option value="none">None, fully human-written</option>
+              <option value="grammar">AI used for spelling &amp; grammar only</option>
+              <option value="assisted">AI helped draft parts (I edited them)</option>
+              <option value="generated">Mostly AI-generated (I reviewed it)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">Article text<textarea id="draftText" spellcheck="true"></textarea></label>
+        <div class="row small muted" id="wordLine"></div>
+        <div class="row demo-tools">
+          <span class="label">Demo</span>
+          <button class="btn small" data-action="load-draft">Load Meera's draft</button>
+          <button class="btn small" data-action="load-thin">Load a thin draft</button>
+          <button class="btn small" data-action="test-dup">Test: duplicate a paragraph</button>
+          <button class="btn small" data-action="test-stuff">Test: repeat keywords</button>
+        </div>
+      </div>
+      <div class="value-panel"><div class="card" id="valuePanel" aria-live="polite"></div></div>
+    </div>
+  </section>
+
+  <!-- 2 LICENCE -->
+  <section id="tab-licence" class="tab" role="tabpanel">
+    <p class="intro">Choose a starting point, then adjust each of the four uses. The plain-English summary and the machine-readable JSON both come from the same settings, so they always agree.</p>
+    <div class="presets" id="presetRow"></div>
+    <div class="grid2">
+      <div>
+        <div id="licenceRows"></div>
+        <div class="callout info" style="margin-top:14px">
+          <b>Why does training cost more than quoting?</b><br>
+          A <b>quote</b> is one short excerpt or summary inside one answer. You get credit and a link each time, you're paid every time it happens, and you can switch it off later.
+          <b>Training</b> has a much broader scope: the whole piece becomes part of a model permanently, can't be taken back, and can shape countless future answers that never send readers to you. So training is a one-time, higher, ask-first price.
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h3>Plain-English summary</h3>
+          <div class="summary" id="licSummary"></div>
+          <p class="tiny muted" id="licState"></p>
+        </div>
+        <div class="card">
+          <h3>Machine-readable terms (what AI systems read)</h3>
+          <pre class="json" id="licJson"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 PUBLIC -->
+  <section id="tab-public" class="tab" role="tabpanel"><div id="publicRoot"></div></section>
+
+  <!-- 4 USAGE -->
+  <section id="tab-usage" class="tab" role="tabpanel"><div id="usageRoot"></div></section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="tip" class="tip" role="tooltip"></div>
+
+<dialog id="pubDialog">
+  <h2 id="pubDialogTitle">Republish</h2>
+  <p class="small muted">Readers will see this version as a correction or update. Past buyers keep the terms they paid for, and they get the new text free.</p>
+  <label class="field">What changed? (shown publicly)<input id="pubNote" type="text" maxlength="120" value="Updated by the author"></label>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn" data-action="pub-cancel">Cancel</button>
+    <button class="btn primary" data-action="pub-confirm">Publish new version</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* =====================================================================
+   Byline Studio prototype. Everything is fictional and simulated.
+   Sections: 1 helpers · 2 SHA-256 · 3 sample content · 4 valuation
+   5 licence · 6 state & publishing · 7 usage simulation · 8 rendering
+   ===================================================================== */
+
+/* ---------- 1. helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const round5 = n => Math.max(5, Math.round(n / 5) * 5);
+const clone = o => JSON.parse(JSON.stringify(o));
+const fmtDate = iso => new Date(iso).toLocaleString("en-IN", {day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit"});
+const isoDay = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 10); };
+const daysAgoISO = n => { const d = new Date(); d.setDate(d.getDate() - n); return isoDay(d); };
+const daysSince = iso => { const a = new Date(iso + "T00:00:00"), b = new Date(isoDay(new Date()) + "T00:00:00"); return Math.round((b - a) / 864e5); };
+const plural = (n, w, p) => n + " " + (n === 1 ? w : (p || w + "s"));
+
+/* ---------- 2. SHA-256 (pure JS so it works from a local file) ---------- */
+const sha256 = (() => {
+  const K = [], H0 = [];
+  const isPrime = x => { for (let i = 2; i * i <= x; i++) if (x % i === 0) return false; return true; };
+  const frac = x => ((x - Math.floor(x)) * 4294967296) >>> 0;
+  for (let n = 2, c = 0; c < 64; n++) if (isPrime(n)) { if (c < 8) H0.push(frac(Math.pow(n, 1 / 2))); K.push(frac(Math.pow(n, 1 / 3))); c++; }
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  return str => {
+    const bytes = new TextEncoder().encode(str);
+    const len = bytes.length, total = ((len + 9 + 63) >> 6) << 6;
+    const buf = new Uint8Array(total); buf.set(bytes); buf[len] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(total - 4, (len * 8) >>> 0); dv.setUint32(total - 8, Math.floor(len / 536870912));
+    let H = H0.slice(); const W = new Uint32Array(64);
+    for (let i = 0; i < total; i += 64) {
+      for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4);
+      for (let t = 16; t < 64; t++) {
+        const s0 = rotr(W[t-15], 7) ^ rotr(W[t-15], 18) ^ (W[t-15] >>> 3);
+        const s1 = rotr(W[t-2], 17) ^ rotr(W[t-2], 19) ^ (W[t-2] >>> 10);
+        W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let t = 0; t < 64; t++) {
+        const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + W[t]) >>> 0;
+        const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H = [a, b, c, d, e, f, g, h].map((v, k) => (H[k] + v) >>> 0);
+    }
+    return H.map(x => x.toString(16).padStart(8, "0")).join("");
+  };
+})();
+
+/* ---------- 3. fictional sample content ---------- */
+const AUTHOR = { id: "creator:demo/meera-iyer", name: "Meera Iyer", role: "Independent journalist · Bengaluru", initials: "MI" };
+const WORK_URL = "https://byline.example/meera-iyer/where-the-rice-goes";
+const P = {
+  p1: "Every weekday at Kaveri University, lunch ends the same way: steel bins behind the campus canteens fill with rice, dal and chapatis that nobody ate. Students rarely see this food waste, because it happens after they leave.",
+  p2: "This month I weighed the food discarded after lunch at three canteens: North Block, Riverside and Library Lane. Across ten weekdays they threw away 412 kg of cooked food, about 41 kg a day.",
+  p3: "Method: each day at 3 pm I weighed the bins on a borrowed 50 kg platform scale, separated plate leftovers from food that was never served, and logged both figures in a shared sheet that the canteen supervisors could check.",
+  p4: "Riverside wasted the most, at 18 kg a day, nearly twice as much as Library Lane at 9.5 kg. Unserved rice made up 61% of Riverside's waste, compared with 22% at Library Lane, which cooks in two smaller batches instead of one.",
+  p5: "“We cook for 900 because the headcount sheet says 900,” said Suresh Pillai, the Riverside canteen manager. “On exam days, half of them don't come.”",
+  p6: "“Nobody tells the kitchen when the hostels empty out for the weekend,” said Anitha Rao, a cook at North Block.",
+  p7: "At the canteens' own cost of ₹38 per kg of cooked rice and dal, ten days of waste is worth about ₹15,600, roughly 520 subsidised student meals.",
+  p8: "Limitations: I measured only lunch, only on weekdays, and only in November, which included exam days. These figures may overestimate a typical month, and they do not include the two private food stalls near the main gate.",
+  p9: "Library Lane's two-batch cooking suggests the fix is not a bigger budget but better headcounts: a daily attendance number sent to each kitchen by 10 am."
+};
+const DEFAULT_TITLE = "Where the Rice Goes: inside the waste at Kaveri University's canteens";
+const DEFAULT_TEXT = [P.p1, P.p2, P.p4, P.p5, P.p6, P.p7, P.p9].join("\n\n");
+const THIN_TEXT = "Food waste is a big problem in India and on campuses. Many canteens waste a lot of food every day. This is bad for the environment and it also wastes money. Students should take only what they can eat. Canteens should also cook less food so that there is less waste.\n\nIf everyone does their part, we can reduce food waste. The government and colleges should run awareness campaigns about this issue. Food is precious and we should respect it. Reducing waste helps farmers, saves water and protects the planet. Let us all pledge to stop wasting food in our canteens from today.";
+const STUFF_LINE = "Keywords: " + Array(15).fill("food waste canteen trending").join(", ") + ".";
+
+/* ---------- 4. valuation engine (simulated; see README for the logic) ---------- */
+// [Assumption] Fictional topic-demand table. Not real search or market data.
+const TOPICS = [
+  { name: "Campus food & canteens", index: 78, trend: "rising this term", kw: ["canteen","canteens","food waste","leftovers","rice","mess","hostel","hostels","meals","discarded","bins","kitchen"] },
+  { name: "Student housing & rent", index: 61, trend: "steady", kw: ["rent","landlord","accommodation","pg","deposit","lease","hostel fees"] },
+  { name: "Exams & results", index: 55, trend: "seasonal", kw: ["exam","exams","results","marks","syllabus","invigilator"] },
+  { name: "City transport", index: 47, trend: "steady", kw: ["bus","metro","commute","traffic","fare","autorickshaw"] },
+  { name: "Phone reviews", index: 34, trend: "crowded topic", kw: ["smartphone","battery","camera","processor","charging","display"] }
+];
+const GENERAL_DEMAND = { name: "No clear topic match", index: 35, trend: "general interest" };
+const STOP = new Set("a an the and or but of to in on at for with by from as is are was were be been being it its this that these those i we you he she they them our my your his her their not no so if then than too very can could would should will just also into over about after before up down out only same each every both more most other some such own any all nor which who whom what when where why how there here do does did has have had".split(" "));
+const RE = {
+  firsthand: /\b(i|we)\s+(also\s+)?(weighed|measured|counted|visited|logged|observed|recorded|interviewed|tracked|surveyed|sampled|photographed|timed|watched)\b/i,
+  method: /\bmethod(ology)?\b|\b(each|every) (day|evening|afternoon|morning) at\b|\bscale\b|\blogged (both|each|them|it|the)\b|\bsampled\b/i,
+  compare: /\bcompared (with|to)\b|\b(nearly |almost |about )?(twice|three times|half) as\b|\b(more|less|higher|lower|fewer) than\b|\bversus\b|\bvs\.?\s/i,
+  limits: /\blimitations?\b|\bcaveats?\b|\bmay (over|under)estimate\b|\bdo(es)? not (include|cover)\b|\bdid not (include|cover)\b|\bcould ?n[o']t\b|\bnot representative\b|\bsmall sample\b|\bmeasured only\b/i,
+  attrib: /\b(said|says|told|according to)\b/i,
+  data: /₹\s?\d[\d,]*|\b\d[\d,]*(?:\.\d+)?\s?(?:%|per ?cent\b|(?:kg|kilograms?|grams?|g|litres?|liters?|tonnes?|plates?|meals?|servings?)\b)/gi
+};
+const W = { orig: 0.35, depth: 0.30, time: 0.15, demand: 0.20 }; // [Assumption] weights
+const norm = s => s.toLowerCase().replace(/[^a-z0-9₹%]+/g, " ").trim();
+
+function analyze(d) {
+  const text = d.text || "";
+  const rawWords = (text.match(/\S+/g) || []).length;
+  // 1) drop repeated sentences and repetitive lines before any scoring
+  const sentencesRaw = text.split(/(?<=[.!?”"])\s+|\n+/).map(s => s.trim()).filter(s => s.length > 1);
+  const seen = new Set(); let dupSent = 0, repetitive = 0; const sents = [];
+  for (const s of sentencesRaw) {
+    const k = norm(s); if (!k) continue;
+    if (seen.has(k)) { dupSent++; continue; }
+    seen.add(k);
+    const toks = k.split(" ");
+    if (toks.length >= 6 && new Set(toks).size / toks.length < 0.5) { repetitive++; continue; }
+    sents.push(s);
+  }
+  // 2) count words; any content word only counts for its first 3 uses
+  const counts = {}; let eff = 0;
+  for (const s of sents) for (const w of norm(s).split(" ")) {
+    if (!w) continue;
+    if (STOP.has(w) || w.length < 3) { eff++; continue; }
+    counts[w] = (counts[w] || 0) + 1; if (counts[w] <= 3) eff++;
+  }
+  const overused = Object.entries(counts).filter(([, c]) => c >= 8).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  // 3) evidence signals, each capped
+  const cnt = re => sents.filter(s => re.test(s)).length;
+  const dataSet = new Set(); sents.forEach(s => (s.match(RE.data) || []).forEach(m => dataSet.add(norm(m))));
+  const sig = {
+    firsthand: Math.min(cnt(RE.firsthand), 3),
+    data: Math.min(dataSet.size, 5),
+    method: Math.min(cnt(RE.method), 2),
+    compare: Math.min(cnt(RE.compare), 3),
+    limits: Math.min(cnt(RE.limits), 2),
+    quotes: Math.min(sents.filter(s => /[“”"]/.test(s) && RE.attrib.test(s)).length, 3)
+  };
+  const types = Object.values(sig).filter(v => v > 0).length;
+  // 4) dimension scores 0-100
+  const orig = Math.min(100, 18 * sig.firsthand + 10 * sig.quotes + 6 * sig.data);
+  const depth = Math.round(40 * (1 - Math.exp(-eff / 300)) + 12 * sig.method + 8 * sig.compare + 12 * Math.min(sig.limits, 1));
+  let days = d.reportedOn ? daysSince(d.reportedOn) : 0; const future = days < 0; if (future) days = 0;
+  const time = days <= 3 ? 100 : Math.max(15, Math.round(100 * Math.exp(-(days - 3) / 21)));
+  const joined = " " + norm(sents.join(" ")) + " ";
+  let topic = GENERAL_DEMAND, best = 0, matched = [];
+  for (const t of TOPICS) { const m = t.kw.filter(k => joined.includes(" " + k + " ")); if (m.length > best) { best = m.length; if (m.length >= 2) { topic = t; matched = m; } } }
+  const topicMatched = topic !== GENERAL_DEMAND;
+  const demand = topic.index;
+  const score = W.orig * orig + W.depth * depth + W.time * time + W.demand * demand;
+  // 5) confidence = how much evidence the estimate rests on (separate from price)
+  let cp = 0; cp += eff >= 400 ? 2 : eff >= 180 ? 1 : 0; cp += types >= 5 ? 2 : types >= 3 ? 1 : 0; cp += topicMatched ? 1 : 0;
+  const confidence = cp >= 4 ? "High" : cp >= 2 ? "Medium" : "Low";
+  const tooEarly = eff < 80;
+  const mid = 5 + 70 * Math.pow(score / 100, 1.2);
+  const spread = { High: 0.15, Medium: 0.30, Low: 0.45 }[confidence];
+  const lo = round5(mid * (1 - spread)); const hi = Math.max(lo + 5, round5(mid * (1 + spread)));
+  // 6) exactly one next improvement
+  const has = p => joined.includes(" " + norm(p) + " ");
+  const S_ = [
+    { k: "firsthand", when: sig.firsthand === 0, text: "Add one measurement you made yourself, for example how many kilograms one canteen threw away on one day, and say that you weighed it.", why: "First-hand numbers are the part of a story nobody else can copy.", ex: P.p2 },
+    { k: "method", when: sig.method === 0, text: "Explain how you collected your numbers: which days, what time, and what you used to weigh the waste.", why: "A described method lets readers and AI systems trust and reuse your figures.", ex: P.p3 },
+    { k: "limits", when: sig.limits === 0, text: "Add a sentence or two on what your data does not cover, such as only lunch, only weekdays, or a month with exams.", why: "Stating the limits makes the numbers more credible, not less.", ex: P.p8 },
+    { k: "compare", when: sig.compare === 0, text: "Compare the canteens directly: which wastes the most, and by how much?", why: "Comparisons turn numbers into a finding.", ex: P.p4 },
+    { k: "quotes", when: sig.quotes === 0, text: "Quote someone you spoke to, by name and role, such as a canteen manager or a cook.", why: "Named voices show the reporting was done on the ground.", ex: P.p5 },
+    { k: "depth", when: eff < 260, text: "Add one paragraph on what the waste costs and who could fix it.", why: "Consequences add depth without padding.", ex: P.p7 },
+    { k: "timing", when: true, text: days > 14 ? "The reporting is getting older. A short update with this week's numbers would help most." : "This piece is in good shape. Timing matters most now: value usually falls as the reporting gets older.", why: "", ex: null }
+  ];
+  const sug = S_.find(x => x.when);
+  if (sug.ex && has(sug.ex)) sug.ex = null;
+  return { rawWords, eff, dupSent, repetitive, overused, sig, types, orig, depth, time, days, future, demand, topic, topicMatched, matched, score, confidence, tooEarly, lo, hi, mid, suggestion: sug };
+}
+
+/* ---------- 5. licence ---------- */
+const USES = [
+  { key: "read", name: "A person reads it", who: "person", unit: "per read", jsonUse: "human_read", jsonUnit: "per_read", desc: "Someone reads the full piece." },
+  { key: "quote", name: "AI quotes or summarises it", who: "ai", unit: "per answer", jsonUse: "ai_quote_or_summary", jsonUnit: "per_answer", desc: "An AI assistant uses a short quote or summary in one answer, with your name and a link." },
+  { key: "train", name: "AI company trains a model on it", who: "ai", unit: "one-time, per model builder", jsonUse: "ai_model_training", jsonUnit: "one_time_per_model_builder", desc: "Your whole piece becomes part of a model's training data. This is permanent, and the model can draw on it in countless future answers." },
+  { key: "remix", name: "Someone republishes or remixes it", who: "person", unit: "per new work", jsonUse: "republish_or_remix", jsonUnit: "per_derivative_work", desc: "A translation, video clip, summary or reprint built on your piece." }
+];
+const MODES = [ { k: "allow", l: "Allow (paid)" }, { k: "free", l: "Free" }, { k: "ask", l: "Ask first" }, { k: "block", l: "Blocked" } ];
+const MODE_LABEL = { allow: "Allowed, paid", free: "Free", ask: "Ask first", block: "Blocked" };
+const JSON_PERM = { allow: "allow", free: "allow_free", ask: "ask_first", block: "blocked" };
+// [Assumption] default prices
+const PRESETS = {
+  open:    { label: "Open & paid", desc: "Readers pay, AI pays per quote, training needs your OK.", terms: { read:{mode:"allow",price:40}, quote:{mode:"allow",price:3}, train:{mode:"ask",price:8000}, remix:{mode:"allow",price:500,share:25} } },
+  readers: { label: "Readers only", desc: "Readers pay. No AI use at all. Remixes need your OK.", terms: { read:{mode:"allow",price:40}, quote:{mode:"block",price:3}, train:{mode:"block",price:8000}, remix:{mode:"ask",price:500,share:25} } },
+  freeAI:  { label: "Free to read, AI pays", desc: "Anyone reads free. AI pays to quote; training needs your OK.", terms: { read:{mode:"free",price:40}, quote:{mode:"allow",price:3}, train:{mode:"ask",price:8000}, remix:{mode:"allow",price:500,share:25} } },
+  protect: { label: "Protect from AI", desc: "Readers pay. AI may not quote or train.", terms: { read:{mode:"allow",price:40}, quote:{mode:"block",price:3}, train:{mode:"block",price:8000}, remix:{mode:"allow",price:500,share:25} } }
+};
+
+function summaryText(t, author) {
+  const a = author.name, r = t.read, q = t.quote, tr = t.train, m = t.remix;
+  const parts = [];
+  parts.push({ allow: r.price > 0 ? `Anyone can read the full piece for ${money(r.price)}.` : `Anyone can read the full piece for free.`, free: `Anyone can read the full piece for free.`, ask: `People must ask ${a} before reading the full piece (asking ${money(r.price)}).`, block: `Only the preview is public; the full piece is not offered to readers.` }[r.mode]);
+  parts.push({ allow: `AI assistants may quote or summarise it in an answer for ${money(q.price)} per answer, as long as they name ${a} and link back.`, free: `AI assistants may quote or summarise it for free, as long as they name ${a} and link back.`, ask: `AI assistants must ask before quoting or summarising it (asking ${money(q.price)} per answer).`, block: `AI assistants may not quote or summarise it.` }[q.mode]);
+  parts.push({ allow: `AI companies may train a model on it for a one-time ${money(tr.price)} per model builder.`, free: `AI companies may train models on it for free.`, ask: `AI companies must ask first before training a model on it; the asking price is ${money(tr.price)} per model builder.`, block: `No one may train an AI model on it.` }[tr.mode]);
+  parts.push({ allow: `Others may republish, translate, clip or remix it for ${money(m.price)} plus ${m.share}% of what the new work earns, with credit.`, free: `Others may republish or remix it for free, with credit.`, ask: `Others must ask before republishing or remixing it (asking ${money(m.price)} plus ${m.share}% of what the new work earns).`, block: `No one may republish or remix it.` }[m.mode]);
+  parts.push(`Anyone who has already paid keeps the terms they paid under, even if prices change later.`);
+  return parts.join(" ");
+}
+
+function licenceJSON(t, meta) {
+  return {
+    schema: "byline-licence/0.1 (demo)",
+    work_id: "byline:meera-iyer/where-the-rice-goes",
+    licence_version: meta.version ?? "draft",
+    status: meta.version ? "published" : "draft (not live)",
+    effective_from: meta.effectiveFrom ?? null,
+    currency: "INR",
+    uses: USES.map(u => {
+      const x = t[u.key], o = { use: u.jsonUse, permission: JSON_PERM[x.mode] };
+      if (x.mode === "allow") o.price = x.price;
+      if (x.mode === "ask") o.asking_price = x.price;
+      if (x.mode === "free") o.price = 0;
+      if (x.mode !== "block") o.unit = u.jsonUnit;
+      if (u.key === "quote" && x.mode !== "block") o.conditions = ["credit_author", "link_to_source", "max_quote_words:60"];
+      if (u.key === "remix" && (x.mode === "allow" || x.mode === "ask")) o.revenue_share_percent = x.share;
+      if (u.key === "train" && x.mode === "ask") o.request_via = WORK_URL + "/licence/request";
+      return o;
+    }),
+    attribution: { required: true, credit: AUTHOR.name, link: WORK_URL },
+    receipts: "Every licensed use returns a usage receipt that keeps the terms it was bought under."
+  };
+}
+
+/* ---------- 6. state, saving, publishing ---------- */
+const STORE_KEY = "byline-studio-demo-v3";
+function freshState() {
+  return {
+    tab: "write",
+    draft: { title: DEFAULT_TITLE, text: DEFAULT_TEXT, ai: "grammar", reportedOn: daysAgoISO(3) },
+    preset: "open", terms: clone(PRESETS.open.terms),
+    versions: [], events: [], derivs: [], reports: [], hold: null, seq: 1,
+    view: "reader", tamper: false, unlocked: false
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(STORE_KEY)) || freshState(); } catch (e) { S = freshState(); }
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} };
+const pub = () => S.versions[S.versions.length - 1] || null;
+const canon = w => JSON.stringify({ author: AUTHOR.id, title: w.title, text: w.text, ai: w.ai, reportedOn: w.reportedOn, publishedAt: w.publishedAt, version: w.version });
+function draftDiffers() {
+  const p = pub(); if (!p) return true;
+  const d = S.draft;
+  return d.title !== p.title || d.text !== p.text || d.ai !== p.ai || d.reportedOn !== p.reportedOn || JSON.stringify(S.terms) !== JSON.stringify(p.terms);
+}
+function doPublish(note) {
+  const p = pub();
+  const snap = clone(S.draft);
+  snap.terms = clone(S.terms);
+  snap.version = (p ? p.version : 0) + 1;
+  snap.publishedAt = new Date().toISOString();
+  snap.note = p ? (note || "Updated by the author") : "First published";
+  snap.fingerprint = sha256(canon(snap));
+  S.versions.push(snap);
+  S.tamper = false; S.unlocked = false;
+  if (snap.version === 1) generateMonth(snap);
+  save(); renderAll();
+  toast(`Published version ${snap.version}. The public page, AI view and usage now use this version.`);
+}
+
+/* ---------- 7. usage simulation ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function outcome(x) {
+  if (x.mode === "allow") return { status: "paid", unit: x.price };
+  if (x.mode === "free") return { status: "free", unit: 0 };
+  if (x.mode === "ask") return { status: "pending", unit: x.price };
+  return { status: "blocked", unit: 0 };
+}
+function applyHold(ev) {
+  if (S.hold && S.hold.active && ev.amount > 0) { ev.held = Math.round(ev.amount * S.hold.pct / 100); ev.holdId = S.hold.report; }
+}
+function mkEvent(o) {
+  const termKey = o.use.startsWith("remix") ? "remix" : o.use;
+  const out = outcome(o.terms[termKey]);
+  const ev = { id: "e" + (S.seq++), day: o.day, live: !!o.live, ts: o.live ? Date.now() : null, use: o.use, buyer: o.buyer, kind: o.kind, count: o.count,
+    unit: out.unit, status: out.status, amount: out.status === "paid" ? Math.round(out.unit * o.count) : 0, held: 0, refunded: 0, v: o.v, derivId: o.derivId || null };
+  if (ev.status === "paid") applyHold(ev);
+  return ev;
+}
+// [Assumption] fictional derivative works and their own sales
+const DERIVS = [
+  { id: "d1", type: "Translation", title: "Hindi translation: “चावल कहाँ जाता है”", maker: "Pratibha Translations", feeDay: 6, salesCount: 120, salesUnit: 15, salesLabel: "paid reads" },
+  { id: "d2", type: "Video clip", title: "90-second explainer clip", maker: "Campus Lens (video channel)", feeDay: 11, salesCount: 16000, salesUnit: 0.15, salesLabel: "ad-supported views" },
+  { id: "d3", type: "Summary", title: "Newsletter summary in “The Weekly Plate”", maker: "The Weekly Plate", feeDay: 15, salesCount: 400, salesUnit: 2, salesLabel: "paid newsletter opens" }
+];
+function generateMonth(p) {
+  const rng = mulberry32(20261123), t = p.terms, v = p.version, E = [];
+  for (let d = 1; d <= 30; d++) {
+    const reads = Math.round(36 * Math.exp(-(d - 1) / 7) + 4 + rng() * 4);
+    E.push(mkEvent({ day: d, use: "read", buyer: "Individual readers", kind: "person", count: reads, terms: t, v }));
+    if (d === 4) E.push(mkEvent({ day: d, use: "read", buyer: "Coastline Policy Institute (team)", kind: "person", count: 12, terms: t, v }));
+    if (d === 9) E.push(mkEvent({ day: d, use: "read", buyer: "Kaveri Student Union", kind: "person", count: 6, terms: t, v }));
+    if (d === 17) E.push(mkEvent({ day: d, use: "read", buyer: "Annapurna Food Bank (NGO)", kind: "person", count: 3, terms: t, v }));
+    E.push(mkEvent({ day: d, use: "quote", buyer: "Askwell Assistant", kind: "ai", count: Math.round(12 + rng() * 8 + d * 0.5), terms: t, v }));
+    E.push(mkEvent({ day: d, use: "quote", buyer: "Lumen Search", kind: "ai", count: Math.round(6 + rng() * 6 + (d > 10 ? 5 : 0)), terms: t, v }));
+    if (d === 12) E.push(mkEvent({ day: d, use: "train", buyer: "Northwind Models", kind: "ai", count: 1, terms: t, v }));
+  }
+  S.derivs = DERIVS.map(x => {
+    const fee = mkEvent({ day: x.feeDay, use: "remix-fee", buyer: x.maker, kind: "person", count: 1, terms: t, v, derivId: x.id });
+    E.push(fee);
+    const dv = Object.assign({}, x, { v, share: t.remix.share, status: fee.status, feeAmount: fee.amount, gross: Math.round(x.salesCount * x.salesUnit), payout: 0 });
+    if (fee.status === "paid") {
+      dv.payout = Math.round(dv.gross * dv.share / 100);
+      E.push({ id: "e" + (S.seq++), day: 30, live: false, ts: null, use: "remix-share", buyer: x.maker, kind: "person", count: 1, unit: dv.payout, status: "paid", amount: dv.payout, held: 0, refunded: 0, v, derivId: x.id });
+    }
+    return dv;
+  });
+  S.events = E;
+  S.reports = [
+    { id: "R-0388", day: 9, from: "Anonymous reader", claim: "Says the article is AI-generated, not human-written.", evidence: "None supplied", status: "dismissed", responses: [],
+      timeline: [ { when: "Day 9", t: "Report received. Under review, payouts continue." }, { when: "Day 11", t: "Dismissed: the author's AI declaration matches the version history, and no evidence was supplied." } ] },
+    { id: "R-0417", day: 21, from: "Riverside Canteen Management", claim: "Says the 18 kg/day waste figure for Riverside is false and misleading.", evidence: "A letter only, with no data yet", status: "review", versionAtReport: v, responses: [],
+      timeline: [ { when: "Day 21", t: "Report received. Under initial review; payouts continue as normal." } ] }
+  ];
+  S.hold = null;
+}
+function totals() {
+  const r = { gross: 0, held: 0, refunded: 0, people: 0, ai: 0, byUse: { read: 0, quote: 0, train: 0, remix: 0 }, countUse: { read: 0, quote: 0, train: 0, remix: 0 }, blocked: 0 };
+  for (const e of S.events) {
+    const u = e.use.startsWith("remix") ? "remix" : e.use;
+    if (e.status === "blocked") r.blocked += e.count;
+    if (e.status === "paid" || e.status === "free") { if (e.use !== "remix-share") r.countUse[u] += e.count; }
+    if (e.status !== "paid") continue;
+    const net = e.amount - e.refunded;
+    r.gross += net; r.held += e.held; r.refunded += e.refunded;
+    if (e.kind === "ai") r.ai += net; else r.people += net;
+    r.byUse[u] += net;
+  }
+  r.available = r.gross - r.held;
+  return r;
+}
+
+/* ---------- 8. rendering ---------- */
+let tipEl, toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3800); }
+
+function renderHeader() {
+  const p = pub(), st = $("#status"), btn = $("#publishBtn"), changed = draftDiffers();
+  if (!p) { st.className = "pill"; st.textContent = "Draft · not published yet"; btn.textContent = "Publish"; btn.disabled = false; }
+  else if (changed) { st.className = "pill changed"; st.textContent = `v${p.version} is live · draft has unpublished changes`; btn.textContent = `Republish as v${p.version + 1}`; btn.disabled = false; }
+  else { st.className = "pill live"; st.textContent = `Live · v${p.version} published ${fmtDate(p.publishedAt)}`; btn.textContent = "Published"; btn.disabled = true; }
+}
+function renderTabs() {
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === S.tab));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + S.tab));
+}
+
+/* --- screen 1 --- */
+function fillDraftInputs() {
+  $("#draftTitle").value = S.draft.title; $("#draftText").value = S.draft.text;
+  $("#draftAI").value = S.draft.ai; $("#draftDate").value = S.draft.reportedOn;
+}
+function bar(label, val, why) {
+  return `<div class="bar"><div class="top-line"><span>${label}</span><span>${Math.round(val)}/100</span></div><div class="track"><div class="fill" style="width:${Math.max(2, val)}%"></div></div><div class="why">${why}</div></div>`;
+}
+function renderValue() {
+  const a = analyze(S.draft), s = a.sig;
+  $("#wordLine").innerHTML = `<span>${a.rawWords} words</span><span>·</span><span>${a.eff} counted for depth</span>${pub() ? `<span>·</span><span>Editing the draft never changes the published v${pub().version} until you republish.</span>` : ""}`;
+  let h = `<div class="tiny muted" style="font-weight:700;letter-spacing:.05em;text-transform:uppercase">Suggested price · per human read</div>`;
+  if (a.tooEarly) {
+    h += `<div class="price-big" style="color:var(--muted)">Not yet</div><div class="callout plain">Too early to estimate. Write at least about 80 words of real content and the estimate will appear.</div>`;
+  } else {
+    h += `<div class="price-big" id="priceRange">${money(a.lo)}–${money(a.hi)}</div>`;
+    h += `<div class="row" style="margin:6px 0 2px"><span class="conf ${a.confidence}" id="confidence">Confidence: ${a.confidence}</span></div>`;
+    h += `<p class="small muted" style="margin-top:4px">Confidence shows how much evidence the estimate rests on, not how high the price is: ${a.eff} counted words, ${a.types} of 6 evidence types, ${a.topicMatched ? "a matched topic" : "no clear topic match"}. Lower confidence means a wider range.</p>`;
+    if (a.score < 40) {
+      const gaps = [];
+      if (!s.firsthand) gaps.push("no measurement of your own"); if (!s.quotes) gaps.push("no named sources"); if (!s.method) gaps.push("no described method"); if (!s.data) gaps.push("no specific figures");
+      h += `<div class="callout bad"><b>Honest read: this is worth little right now.</b> Most of it is general statements a reader could find anywhere (${gaps.slice(0, 3).join(", ")}). That's fixable. Start with the suggestion below.</div>`;
+    }
+  }
+  h += bar("Original reporting", a.orig, `${plural(s.firsthand, "first-hand observation")}, ${plural(s.data, "specific figure")}, ${plural(s.quotes, "named quote")}.`);
+  h += bar("Depth", a.depth, `${a.eff} counted words · method ${s.method ? "described" : "missing"} · ${plural(s.compare, "comparison")} · limits ${s.limits ? "stated" : "not stated"}.`);
+  h += bar("Timeliness", a.time, a.future ? "The reporting date is in the future, so it is treated as today." : `Reported ${a.days === 0 ? "today" : plural(a.days, "day") + " ago"}${a.time >= 90 ? ", still fresh." : a.time >= 50 ? ", starting to age." : ". Older reporting is worth less per read."}`);
+  h += bar("Topic demand <span class='tiny muted'>(fictional)</span>", a.demand, a.topicMatched ? `${a.topic.name}: demo index ${a.topic.index}, ${a.topic.trend}. Matched on ${plural(a.matched.length, "distinct term")}; repeating a term adds nothing.` : `No clear topic match, so the general demo index (${GENERAL_DEMAND.index}) is used.`);
+  h += `<h3 style="margin-top:14px">Evidence found <span class="tiny muted">(each type is capped)</span></h3><ul class="checks">`;
+  const ck = (on, txt) => `<li><span class="${on ? "ok" : "no"}">${on ? "✓" : "○"}</span><span>${txt}</span></li>`;
+  h += ck(s.firsthand, "First-hand measurement") + ck(s.method, "Described method") + ck(s.compare, "Comparison") + ck(s.limits, "Stated limitations") + ck(s.quotes, "Named source quoted") + ck(s.data, "Specific figures") + `</ul>`;
+  const sg = a.suggestion;
+  h += `<div class="callout ${sg.k === "timing" ? "good" : "warn"}" id="suggestion"><b>${sg.k === "timing" ? "Looking good" : "Next best improvement"}</b><br>${esc(sg.text)} ${sg.why ? `<span class="small">${esc(sg.why)}</span>` : ""}`;
+  if (sg.ex) h += `<div style="margin-top:8px"><button class="btn small" data-action="insert-example">Insert Meera's example paragraph</button></div>`;
+  h += `<div class="tiny" style="margin-top:6px;opacity:.85">This is likely to raise the estimate, but no exact amount is promised.</div></div>`;
+  const ign = [];
+  if (a.dupSent) ign.push(`${plural(a.dupSent, "repeated sentence")} ignored`);
+  if (a.repetitive) ign.push(`${plural(a.repetitive, "repetitive line")} ignored (for example keyword lists)`);
+  if (a.overused.length) ign.push(`words only count for their first 3 uses: ${a.overused.map(([w, c]) => `“${esc(w)}” ×${c}`).join(", ")}`);
+  if (ign.length) h += `<div class="callout plain small" id="ignored"><b>Not counted:</b> ${ign.join("; ")}. Padding and keyword stuffing earn no extra credit.</div>`;
+  h += `<details style="margin-top:10px"><summary>How this estimate works (assumptions)</summary>
+    <p>Score = 0.35 × Original + 0.30 × Depth + 0.15 × Timeliness + 0.20 × Demand.<br>Mid price = ₹5 + ₹70 × (score/100)<sup>1.2</sup>. Range = ±15% (high), ±30% (medium) or ±45% (low confidence), rounded to ₹5.</p>
+    <p>Signals come from patterns in your text, after repeated sentences are removed. The estimate does not fact-check your claims, and it does not check for plagiarism. Topic demand comes from a fictional demo table.</p></details>`;
+  $("#valuePanel").innerHTML = h;
+}
+
+/* --- screen 2 --- */
+function renderLicence() {
+  $("#presetRow").innerHTML = Object.entries(PRESETS).map(([k, p]) =>
+    `<button class="preset" data-action="preset" data-preset="${k}" aria-pressed="${S.preset === k}"><b>${p.label}</b><span>${p.desc}</span></button>`).join("");
+  $("#licenceRows").innerHTML = USES.map(u => {
+    const x = S.terms[u.key];
+    const seg = MODES.map(m => `<button role="radio" aria-checked="${x.mode === m.k}" data-action="mode" data-use="${u.key}" data-mode="${m.k}">${m.l}</button>`).join("");
+    const disabled = x.mode === "free" || x.mode === "block";
+    const lbl = x.mode === "ask" ? "Asking price" : x.mode === "free" ? "Free, no charge" : x.mode === "block" ? "Not allowed" : "Price";
+    return `<div class="use-row" data-row="${u.key}">
+      <div class="use-head"><div><h3>${u.name}</h3><p>${u.desc}</p></div><span class="who ${u.who}">${u.who === "ai" ? "AI system" : "People"}</span></div>
+      <div class="seg" role="radiogroup" aria-label="${u.name}">${seg}</div>
+      <div class="price-line"><span>${lbl}</span><label>₹ <input type="number" min="0" step="1" inputmode="numeric" data-price="${u.key}" value="${x.price}" ${disabled ? "disabled" : ""} aria-label="${u.name} price"></label><span class="muted">${u.unit}</span>
+      ${u.key === "remix" ? `<label>+ <input type="number" min="0" max="90" step="1" data-share="remix" value="${x.share}" ${disabled ? "disabled" : ""} style="width:70px" aria-label="Revenue share percent">% of what the new work earns</label>` : ""}</div>
+      ${u.key === "read" ? `<div class="hint" id="readHint"></div>` : ""}
+      <div class="live-note" data-live="${u.key}"></div>
+    </div>`;
+  }).join("");
+  renderLicenceOutputs();
+}
+function renderLicenceOutputs() {
+  const p = pub();
+  $("#licSummary").textContent = summaryText(S.terms, AUTHOR);
+  $("#licJson").innerHTML = highlight(licenceJSON(S.terms, {}));
+  $("#licState").textContent = p ? (JSON.stringify(S.terms) === JSON.stringify(p.terms) ? `These terms match the live version (v${p.version}).` : `Draft terms. Buyers and AI systems still see v${p.version} until you republish.`) : "Draft terms. They go live when you publish.";
+  USES.forEach(u => {
+    const el = document.querySelector(`[data-live="${u.key}"]`); if (!el) return;
+    const live = p && p.terms[u.key], x = S.terms[u.key];
+    el.textContent = live && JSON.stringify(live) !== JSON.stringify(x) ? `Live now (v${p.version}): ${MODE_LABEL[live.mode]}${live.mode === "allow" || live.mode === "ask" ? " · " + money(live.price) : ""}. Changes apply only after you republish.` : "";
+  });
+  const a = analyze(S.draft), rh = $("#readHint");
+  if (rh) rh.innerHTML = a.tooEarly ? "No price suggestion yet: the draft is too short." :
+    `Write &amp; Value suggests ${money(a.lo)}–${money(a.hi)} per read (${a.confidence.toLowerCase()} confidence). <button class="btn small" data-action="use-suggested" style="margin-left:4px">Use ${money(round5((a.lo + a.hi) / 2))}</button>` +
+    (S.terms.read.mode === "allow" && S.terms.read.price === 0 ? ` <b>₹0 with Allow means free. Choose “Free” to make that explicit.</b>` : "");
+  renderHeader();
+}
+function highlight(obj) {
+  return esc(JSON.stringify(obj, null, 2))
+    .replace(/(&quot;[^&]*?&quot;)(\s*:)/g, '<span class="j-key">$1</span>$2')
+    .replace(/(:\s*)(&quot;.*?&quot;)/g, '$1<span class="j-str">$2</span>')
+    .replace(/(:\s*)(-?\d+(?:\.\d+)?)/g, '$1<span class="j-num">$2</span>')
+    .replace(/(:\s*)(true|false|null)/g, '$1<span class="j-lit">$2</span>');
+}
+
+/* --- screen 3 --- */
+const AI_DECL = { none: "Human-made · no AI used", grammar: "Human-written · AI used for spelling & grammar only", assisted: "AI-assisted · parts drafted with AI, edited by the author", generated: "Mostly AI-generated · reviewed by the author" };
+function tamperedCopy(p) {
+  const c = clone(p); let changed = null;
+  c.text = c.text.replace(/\b(\d+)\s?kg\b/, (m, n) => { const nn = n.split("").reverse().join("") === n ? String(+n + 7) : n.split("").reverse().join(""); changed = [m, nn + " kg"]; return nn + " kg"; });
+  if (!changed) { const w = c.text.match(/\b[A-Za-z]{5,}\b/); if (w) { changed = [w[0], w[0].toUpperCase()]; c.text = c.text.replace(w[0], w[0].toUpperCase()); } }
+  c.changed = changed; return c;
+}
+const paras = t => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+function aiResponse(p) {
+  const q = p.terms.quote, pr = paras(p.text);
+  let content;
+  if (q.mode === "block") content = { allowed_use: null, text: null, reason: "AI quoting and summarising are blocked by the creator." };
+  else if (q.mode === "ask") content = { allowed_use: "ask_first", text: null, reason: "The creator must approve AI quoting first. Send a request to the licence endpoint." };
+  else content = { allowed_use: "quote_or_summary", excerpt: pr.slice(0, 2).join("\n\n"), full_text: q.mode === "free" ? "included free with attribution" : `returned with a paid usage receipt (${money(q.price)} per answer)` };
+  return {
+    request: "GET " + WORK_URL + "  (agent: AI system)",
+    work: { id: "byline:meera-iyer/where-the-rice-goes", title: p.title, author: { name: AUTHOR.name, id: AUTHOR.id, identity: "verified (demo data)" },
+      published_at: p.publishedAt, version: p.version, change_note: p.note, reported_on: p.reportedOn, ai_assistance: p.ai,
+      fingerprint: { algorithm: "SHA-256", value: p.fingerprint } },
+    licence: licenceJSON(p.terms, { version: p.version, effectiveFrom: p.publishedAt }),
+    content_for_ai: content,
+    usage_record: "Each use returns a receipt id, the licence version and the price charged. Blocked uses are logged at ₹0."
+  };
+}
+function renderPublic() {
+  const root = $("#publicRoot"), p = pub();
+  if (!p) { root.innerHTML = `<div class="card empty"><h2>Nothing published yet</h2><p class="muted">Go to <b>Write &amp; Value</b>, then press <b>Publish</b> at the top. This page shows only the published version, never your live draft.</p></div>`; return; }
+  const shown = S.tamper ? tamperedCopy(p) : p;
+  const ok = sha256(canon(shown)) === p.fingerprint;
+  const openReport = S.reports.find(r => r.status === "review" || r.status === "hold");
+  let h = `<div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div class="toggle" role="group" aria-label="View as"><button data-action="view" data-view="reader" aria-pressed="${S.view === "reader"}">Reader view</button><button data-action="view" data-view="ai" aria-pressed="${S.view === "ai"}">AI view</button></div>
+    <span class="small muted">Showing published v${p.version}${draftDiffers() ? " · your draft has unpublished changes, and they are not shown here" : ""}</span></div>`;
+  if (S.view === "ai") {
+    h += `<div class="grid2"><div class="card"><h3>What an AI system receives</h3><pre class="json" id="aiJson">${highlight(aiResponse(p))}</pre></div>
+      <div class="card"><h3>How to read this</h3><p class="small">This is the same published version (v${p.version}) a person sees. The licence block is machine-readable, so an assistant, search engine or model builder can check the price and permission before it uses the work.</p>
+      <ul class="terms-list">${USES.map(u => termLi(u, p.terms[u.key])).join("")}</ul>
+      <p class="small muted" style="margin-top:10px">If quoting is blocked, the text is withheld and any attempt is logged at ₹0.</p></div></div>`;
+    root.innerHTML = h; return;
+  }
+  const pr = paras(shown.text), open = S.unlocked || p.terms.read.mode === "free";
+  h += `<div class="grid2"><article class="card article">
+    ${S.tamper ? `<div class="callout bad small"><b>Demo:</b> this is an altered copy of the published text, used to test the integrity check.</div>` : ""}
+    <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.06em;font-weight:700">Investigation · Campus</div>
+    <h1>${esc(shown.title)}</h1>
+    <div class="byline"><div class="avatar">${AUTHOR.initials}</div><div><b>${AUTHOR.name}</b><div class="small muted">${AUTHOR.role}</div></div></div>
+    <div class="badges"><span class="badge green">✓ Verified creator (demo identity)</span><span class="badge">Published ${fmtDate(p.publishedAt)}</span><span class="badge">Reported ${new Date(p.reportedOn + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span><span class="badge">${AI_DECL[p.ai]}</span>${p.version > 1 ? `<span class="badge">Version ${p.version}: corrected by the author</span>` : ""}</div>
+    <div class="body">${(open ? pr : pr.slice(0, 2)).map(x => `<p>${esc(x)}</p>`).join("")}</div>
+    ${open ? "" : paywall(p)}
+  </article><div class="stack">${integrityCard(p, shown, ok, openReport)}
+    <div class="card"><h3>Price &amp; terms</h3><ul class="terms-list">${USES.map(u => termLi(u, p.terms[u.key])).join("")}</ul>
+    <p class="small" style="margin-top:10px">${esc(summaryText(p.terms, AUTHOR))}</p><p class="tiny muted">Licence v${p.version} · effective ${fmtDate(p.publishedAt)}</p></div>
+    <div class="card"><h3>Version history</h3><ul class="versions">${S.versions.slice().reverse().map(x => `<li><b>v${x.version}</b> · ${fmtDate(x.publishedAt)} · ${esc(x.note)}<br><span class="mono muted">fingerprint ${x.fingerprint.slice(0, 8)}…${x.fingerprint.slice(-6)}</span></li>`).join("")}</ul></div>
+  </div></div>`;
+  root.innerHTML = h;
+}
+function termLi(u, x) {
+  const price = x.mode === "allow" ? `${money(x.price)} ${u.unit}${u.key === "remix" ? ` + ${x.share}%` : ""}` : x.mode === "ask" ? `ask first (from ${money(x.price)})` : x.mode === "free" ? "free" : "not allowed";
+  return `<li><span>${u.name}</span><span class="perm ${x.mode}">${price}</span></li>`;
+}
+function paywall(p) {
+  const r = p.terms.read;
+  if (r.mode === "block") return `<div class="paywall"><p class="small muted">The creator shows only this preview. The full piece is not offered to readers.</p></div>`;
+  if (r.mode === "ask") return `<div class="paywall"><button class="btn primary" data-action="buy-read">Request full access (asking ${money(r.price)})</button></div>`;
+  return `<div class="paywall"><button class="btn primary" data-action="buy-read">Read the full piece · ${money(r.price)}</button><div class="tiny muted" style="margin-top:6px">Simulated payment. No money moves in this prototype.</div></div>`;
+}
+function integrityCard(p, shown, ok, openReport) {
+  let h = `<div class="integrity ${ok ? "int-ok" : "int-bad"}" id="integrity">`;
+  if (ok) {
+    h += `<h3>✅ Unchanged since publishing</h3><p class="small">The text you're reading matches exactly what ${AUTHOR.name} published on ${fmtDate(p.publishedAt)} (version ${p.version}). Byline Studio recorded a fingerprint of the text when it was published and checked it again just now.</p>`;
+    if (p.version > 1) h += `<p class="small"><b>Corrected by the author:</b> “${esc(p.note)}”. Earlier versions are listed in the history. A correction is an open new version, not a hidden change.</p>`;
+  } else {
+    h += `<h3>⚠️ This copy has changed since publishing</h3><p class="small">The text shown doesn't match the fingerprint recorded when ${AUTHOR.name} published it. ${shown.changed ? `Changed: “${esc(shown.changed[0])}” → “${esc(shown.changed[1])}”. ` : ""}Don't rely on this copy. Open the original from the author's page.</p>`;
+  }
+  h += `<details><summary>Technical details</summary><p class="mono" style="word-break:break-all">Published: ${p.fingerprint}<br>This copy: ${sha256(canon(shown))}</p></details>
+    <label class="switch" style="margin-top:8px"><input type="checkbox" data-action="tamper" ${S.tamper ? "checked" : ""}> Demo: show an altered copy of the published text</label>`;
+  if (openReport) h += `<div class="callout warn small" style="margin:10px 0 0">A buyer has disputed one figure (report ${openReport.id}). It is under review, and the article stays available.</div>`;
+  return h + `</div>`;
+}
+
+/* --- screen 4 --- */
+const USE_LABEL = { read: "Read", quote: "AI quote / summary", train: "AI training", "remix-fee": "Remix licence fee", "remix-share": "Remix revenue share" };
+function renderUsage() {
+  const root = $("#usageRoot"), p = pub();
+  if (!p) { root.innerHTML = `<div class="card empty"><h2>No usage yet</h2><p class="muted">Publish the article first. Byline Studio then simulates its first 30 days from the published terms.</p></div>`; return; }
+  const T = totals(), q = p.terms.quote;
+  let h = `<div class="callout plain small"><b>Simulated month:</b> a fictional first 30 days after publishing, built from licence v1. New actions from the buttons below use the <b>current published terms (v${p.version})</b> and are added to day 30. Currently: AI quote ${MODE_LABEL[q.mode]}${q.mode === "allow" || q.mode === "ask" ? " · " + money(q.price) + " per answer" : ""}.${draftDiffers() ? ` <b style="color:var(--warn)">Your draft has unpublished changes, so republish to apply them here.</b>` : ""}</div>`;
+  h += `<div class="kpis">
+    <div class="kpi"><div class="k">Total earned</div><div class="v" id="kpiTotal">${money(T.gross)}</div><div class="s">all paid uses${T.refunded ? ` · ${money(T.refunded)} refunded` : ""}</div></div>
+    <div class="kpi held"><div class="k">Held during review</div><div class="v" id="kpiHeld">${money(T.held)}</div><div class="s">${S.hold && S.hold.active ? `${S.hold.pct}% of new payouts for this article` : "nothing held"}</div></div>
+    <div class="kpi"><div class="k">Available to you</div><div class="v" id="kpiAvail">${money(T.available)}</div><div class="s">total minus held</div></div>
+    <div class="kpi"><div class="k">People vs AI</div><div class="v" style="font-size:1.25rem"><span style="color:var(--people)">${money(T.people)}</span> · <span style="color:var(--ai)">${money(T.ai)}</span></div><div class="s">${T.gross ? Math.round(T.ai / T.gross * 100) : 0}% from AI systems · ${plural(T.blocked, "blocked attempt")}</div></div>
+  </div>`;
+  h += `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Simulate activity</h3><span class="tiny muted">Uses published v${p.version}</span></div>
+    <div class="sim" style="margin-top:8px"><button class="btn primary" data-action="sim-quote">Simulate AI quote (Askwell Assistant)</button><button class="btn" data-action="sim-read">Simulate reader purchase</button></div></div>`;
+  h += `<div class="grid2" style="margin-top:14px"><div class="stack">`;
+  h += `<div class="card chart"><h3>Earnings over time</h3><div class="legend"><span><i class="sw" style="background:var(--people)"></i>People</span><span><i class="sw" style="background:var(--ai)"></i>AI systems</span></div>${chartSVG()}<p class="small muted" id="trend">${trendLine()}</p></div>`;
+  h += `<div class="card"><h3>By type of use</h3><div class="uses">${[["read", "Reading"], ["quote", "AI quoting"], ["train", "AI training"], ["remix", "Republish / remix"]].map(([k, l]) => `<div class="use-tile"><div class="small muted">${l}</div><div class="v">${money(T.byUse[k])}</div><div class="tiny muted">${plural(T.countUse[k], "use")}</div></div>`).join("")}</div>
+    <p class="tiny muted" style="margin-top:8px">Why prices differ [assumption]: a read is one person's full access; a quote is a small slice inside one answer, so it is cheaper per use but happens far more often; training is broad and permanent, so it is a high one-time price; a remix creates a new work, so it pays a fee plus a share.</p></div>`;
+  h += `<div class="card"><h3>Who paid what</h3><p class="tiny muted">Each row is a receipt group. Receipts keep the licence version and price they were bought under, even after you change prices.</p><div class="table-wrap">${whoTable()}</div></div>`;
+  h += `</div><div class="stack">`;
+  h += requestsCard();
+  h += `<div class="card"><h3>Derivative works</h3>${S.derivs.map(derivCard).join("")}</div>`;
+  h += `<div class="card"><h3>Fake or misleading reports</h3>${S.reports.map(reportCard).join("")}</div>`;
+  h += `<div class="card"><h3>Recent activity</h3><ul class="feed" id="feed">${feedItems()}</ul></div>`;
+  h += `</div></div>`;
+  root.innerHTML = h;
+  bindChart();
+}
+function dayTotals() {
+  const D = Array.from({ length: 30 }, () => ({ people: 0, ai: 0 }));
+  for (const e of S.events) if (e.status === "paid") D[e.day - 1][e.kind === "ai" ? "ai" : "people"] += e.amount - e.refunded;
+  return D;
+}
+function trendLine() {
+  const D = dayTotals(), wk = (a, b) => D.slice(a, b).reduce((s, d) => s + d.people + d.ai, 0), wa = (a, b) => D.slice(a, b).reduce((s, d) => s + d.ai, 0);
+  return `Week 1: ${money(wk(0, 7))} (${money(wa(0, 7))} from AI) · Last 7 days: ${money(wk(23, 30))} (${money(wa(23, 30))} from AI). Reader sales peak at launch and fade, while AI quoting grows as assistants find the piece.`;
+}
+function chartSVG() {
+  const D = dayTotals(), Wd = 720, Ht = 230, L = 52, R = 10, Tp = 10, B = 26;
+  const max = Math.max(...D.map(d => d.people + d.ai), 1);
+  const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
+  const pw = Wd - L - R, ph = Ht - Tp - B, bw = pw / 30, barW = Math.max(4, bw - 6);
+  const y = v => Tp + ph - (v / nice) * ph;
+  let s = `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Daily earnings for 30 days, split into people and AI systems">`;
+  for (let i = 0; i <= 4; i++) { const v = nice * i / 4, yy = y(v); s += `<line x1="${L}" x2="${Wd - R}" y1="${yy}" y2="${yy}" stroke="#ebe5d8" stroke-width="1"/><text x="${L - 6}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#6e685d">${money(v)}</text>`; }
+  D.forEach((d, i) => {
+    const x = L + i * bw + (bw - barW) / 2, hp = (d.people / nice) * ph, ha = (d.ai / nice) * ph, base = Tp + ph;
+    const gap = hp > 0 && ha > 0 ? 2 : 0;
+    const topSeg = (x0, yTop, h, color) => { const r = Math.min(4, h, barW / 2); return `<path d="M${x0},${yTop + h} V${yTop + r} Q${x0},${yTop} ${x0 + r},${yTop} H${x0 + barW - r} Q${x0 + barW},${yTop} ${x0 + barW},${yTop + r} V${yTop + h} Z" fill="${color}"/>`; };
+    if (ha > 0) s += hp > 0 ? `<rect x="${x}" y="${base - hp}" width="${barW}" height="${hp}" fill="#0f8a6c"/>` + topSeg(x, base - hp - gap - ha, ha, "#5b5fc7") : topSeg(x, base - ha, ha, "#5b5fc7");
+    else if (hp > 0) s += topSeg(x, base - hp, hp, "#0f8a6c");
+    s += `<rect class="hit" data-day="${i}" x="${L + i * bw}" y="${Tp}" width="${bw}" height="${ph}" fill="transparent"/>`;
+    if ([0, 4, 9, 14, 19, 24, 29].includes(i)) s += `<text x="${L + i * bw + bw / 2}" y="${Ht - 8}" text-anchor="middle" font-size="11" fill="#6e685d">Day ${i + 1}</text>`;
+  });
+  s += `<line x1="${L}" x2="${Wd - R}" y1="${Tp + ph}" y2="${Tp + ph}" stroke="#bdb5a4"/></svg>`;
+  return s;
+}
+function bindChart() {
+  const D = dayTotals(); tipEl = $("#tip");
+  document.querySelectorAll("#usageRoot .hit").forEach(r => {
+    const show = ev => { const d = D[+r.dataset.day]; tipEl.innerHTML = `<b>Day ${+r.dataset.day + 1}</b><br>People: ${money(d.people)}<br>AI systems: ${money(d.ai)}<br>Total: ${money(d.people + d.ai)}`; tipEl.style.display = "block";
+      const pt = ev.touches ? ev.touches[0] : ev; tipEl.style.left = Math.min(pt.clientX + 12, innerWidth - 160) + "px"; tipEl.style.top = (pt.clientY - 70) + "px"; r.setAttribute("fill", "rgba(0,0,0,.04)"); };
+    r.addEventListener("mousemove", show); r.addEventListener("touchstart", show, { passive: true });
+    r.addEventListener("mouseleave", () => { tipEl.style.display = "none"; r.setAttribute("fill", "transparent"); });
+  });
+}
+function whoTable() {
+  const G = {};
+  for (const e of S.events) {
+    if (e.use === "remix-share") continue;
+    const k = [e.buyer, e.use, e.v, e.unit, e.status].join("|");
+    G[k] = G[k] || { buyer: e.buyer, kind: e.kind, use: e.use, v: e.v, unit: e.unit, status: e.status, count: 0, amount: 0 };
+    G[k].count += e.count; G[k].amount += e.amount - e.refunded;
+  }
+  const rows = Object.values(G).sort((a, b) => b.amount - a.amount || b.count - a.count);
+  return `<table><thead><tr><th>Buyer</th><th>Who</th><th>Use</th><th class="num">Uses</th><th class="num">Price each</th><th>Licence</th><th class="num">Earned</th><th>Status</th></tr></thead><tbody>${rows.map(r =>
+    `<tr><td>${esc(r.buyer)}</td><td><span class="who ${r.kind === "ai" ? "ai" : "person"}">${r.kind === "ai" ? "AI" : "People"}</span></td><td>${USE_LABEL[r.use]}</td><td class="num">${r.count.toLocaleString("en-IN")}</td><td class="num">${r.status === "paid" || r.status === "pending" ? money(r.unit) : "₹0"}</td><td>v${r.v}</td><td class="num">${money(r.amount)}</td><td><span class="st ${r.status}">${{ paid: "Paid", free: "Free", blocked: "Blocked · ₹0", pending: "Awaiting you", declined: "Declined" }[r.status]}</span></td></tr>`).join("")}</tbody></table>`;
+}
+function requestsCard() {
+  const G = {};
+  S.events.filter(e => e.status === "pending").forEach(e => { const k = e.buyer + "|" + e.use + "|" + e.v; G[k] = G[k] || { key: k, buyer: e.buyer, use: e.use, v: e.v, unit: e.unit, count: 0 }; G[k].count += e.count; });
+  const list = Object.values(G);
+  if (!list.length) return "";
+  return `<div class="card"><h3>Waiting for your decision</h3>${list.map(r => `<div class="report"><b>${esc(r.buyer)}</b> wants: ${USE_LABEL[r.use]} ${r.count > 1 ? `(${r.count.toLocaleString("en-IN")} uses)` : ""}<div class="small muted">At your asking price under licence v${r.v}: ${money(r.unit)}${r.count > 1 ? " each = " + money(r.unit * r.count) : ""}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small primary" data-action="approve" data-key="${esc(r.key)}">Approve &amp; charge</button><button class="btn small" data-action="decline" data-key="${esc(r.key)}">Decline</button></div></div>`).join("")}</div>`;
+}
+function derivCard(d) {
+  let math;
+  const unit = d.salesUnit < 1 ? "₹" + d.salesUnit : money(d.salesUnit);
+  if (d.status === "paid" && d.approvedLate) math = `Approved now: licence fee ${money(d.feeAmount)} paid. The ${d.share}% revenue share starts once the new work earns money.`;
+  else if (d.status === "paid") math = `${d.salesCount.toLocaleString("en-IN")} ${d.salesLabel} × ${unit} = ${money(d.gross)} earned by the ${d.type.toLowerCase()}<br>${money(d.gross)} × ${d.share}% share = <b>${money(d.payout)}</b><br>+ licence fee ${money(d.feeAmount)} → <b>${money(d.payout + d.feeAmount)} to ${AUTHOR.name.split(" ")[0]}</b>`;
+  else if (d.status === "free") math = `Remixing was free under licence v${d.v}: ₹0 fee, no share.`;
+  else if (d.status === "pending") math = `Waiting for your approval. No fee or share is paid until you approve it and the work earns money.`;
+  else if (d.status === "declined") math = `You declined this request: ₹0.`;
+  else math = `Blocked under licence v${d.v}: attempt logged, ₹0.`;
+  return `<div class="deriv" data-deriv="${d.id}"><div class="row" style="justify-content:space-between"><b>${esc(d.title)}</b><span class="badge">${d.type}</span></div><div class="small muted">by ${esc(d.maker)} · licence v${d.v} · fee on day ${d.feeDay}</div><div class="math">${math}</div></div>`;
+}
+function reportCard(r) {
+  const label = { review: ["pending", "Under review · payouts continue"], hold: ["pending", "Temporary hold on this article"], dismissed: ["paid", "Dismissed"], corrected: ["paid", "Resolved by correction"], upheld: ["blocked", "Upheld"] }[r.status];
+  const active = r.status === "review" || r.status === "hold";
+  let h = `<div class="report" id="report-${r.id}"><div class="row" style="justify-content:space-between"><b>${r.id} · ${esc(r.from)}</b><span class="st ${label[0]}">${label[1]}</span></div>
+    <p class="small" style="margin:4px 0">${esc(r.claim)}</p><div class="tiny muted">Reporter's evidence: ${esc(r.evidence)}</div>
+    <ul class="timeline">${r.timeline.map(t => `<li><b>${t.when}:</b> ${esc(t.t)}</li>`).join("")}</ul>`;
+  if (r.status === "hold" && S.hold) h += `<div class="callout warn small"><b>Why there's a hold:</b> ${esc(S.hold.reason)}<br>${S.hold.pct}% of <i>future</i> payouts for this article only is held until review ends. Money you already earned and your other work are not affected.</div>`;
+  if (active) {
+    h += `<label class="field" style="margin-top:8px">Your response<textarea id="resp-${r.id}" rows="2" placeholder="e.g. My weigh-in sheet was co-signed by the supervisors each day."></textarea></label>
+      <div class="row small"><label><input type="checkbox" id="att1-${r.id}"> Attach weigh-in log (demo file)</label><label><input type="checkbox" id="att2-${r.id}"> Attach bin photos (demo file)</label></div>
+      <div class="row" style="margin-top:8px"><button class="btn small primary" data-action="rep-respond" data-id="${r.id}">Send response</button><button class="btn small" data-action="go-write">Publish a correction…</button></div>
+      <div class="demo-tools" style="margin-top:10px"><span class="label">Demo reviewer</span>
+      ${r.status === "review" ? `<button class="btn small" data-action="rep-evidence" data-id="${r.id}">Reporter adds evidence</button>` : ""}
+      <button class="btn small" data-action="rep-dismiss" data-id="${r.id}">Dismiss report</button>
+      <button class="btn small" data-action="rep-correct" data-id="${r.id}" ${pub().version > r.versionAtReport ? "" : "disabled title='Publish a corrected version first'"}>Resolve by correction</button>
+      <button class="btn small danger" data-action="rep-uphold" data-id="${r.id}">Uphold report</button></div>`;
+  }
+  return h + `</div>`;
+}
+function feedItems() {
+  const list = S.events.filter(e => e.use !== "remix-share").slice().sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.day - a.day).slice(0, 10);
+  return list.map(e => `<li class="${e.live ? "new" : ""}"><span>${e.live ? "<b>Now</b>" : "Day " + e.day} · ${esc(e.buyer)} · ${USE_LABEL[e.use]}${e.count > 1 ? " ×" + e.count : ""}</span><span>${e.status === "paid" ? money(e.amount) + (e.held ? ` <span class="tiny" style="color:var(--warn)">(${money(e.held)} held)</span>` : "") : e.status === "blocked" ? "<b>Blocked · ₹0</b>" : e.status === "free" ? "Free · ₹0" : e.status === "pending" ? "Awaiting you · ₹0" : "Declined · ₹0"} <span class="tiny muted">v${e.v}</span></span></li>`).join("");
+}
+
+function renderAll() { renderTabs(); renderHeader(); renderValue(); renderLicence(); renderPublic(); renderUsage(); }
+
+/* ---------- events ---------- */
+let valueTimer;
+function onDraftInput() {
+  S.draft.title = $("#draftTitle").value; S.draft.text = $("#draftText").value; S.draft.ai = $("#draftAI").value; S.draft.reportedOn = $("#draftDate").value;
+  save(); renderHeader(); clearTimeout(valueTimer); valueTimer = setTimeout(() => { renderValue(); renderLicenceOutputs(); }, 250);
+}
+["#draftTitle", "#draftText", "#draftDate", "#draftAI"].forEach(id => $(id).addEventListener("input", onDraftInput));
+$("#draftAI").addEventListener("change", onDraftInput);
+
+document.addEventListener("input", e => {
+  const pk = e.target.dataset.price, sh = e.target.dataset.share;
+  if (pk) { S.terms[pk].price = Math.max(0, Math.round(+e.target.value || 0)); S.preset = null; markPresets(); save(); renderLicenceOutputs(); }
+  if (sh) { S.terms.remix.share = Math.min(90, Math.max(0, Math.round(+e.target.value || 0))); S.preset = null; markPresets(); save(); renderLicenceOutputs(); }
+});
+function markPresets() { document.querySelectorAll(".preset").forEach(b => b.setAttribute("aria-pressed", b.dataset.preset === S.preset)); }
+
+function setDraft(text) { S.draft.text = text; fillDraftInputs(); save(); renderHeader(); renderValue(); renderLicenceOutputs(); }
+function simAdd(ev, label) {
+  const before = totals().gross; S.events.push(ev); const after = totals().gross;
+  save(); renderUsage(); renderPublic();
+  const res = ev.status === "paid" ? `+${money(ev.amount)}${ev.held ? ` (${money(ev.held)} held)` : ""}` : ev.status === "blocked" ? "Blocked · ₹0" : ev.status === "free" ? "Free · ₹0" : "Awaiting your approval · ₹0";
+  toast(`${label} · ${res} · licence v${ev.v} · total ${money(before)} → ${money(after)}`);
+}
+let resetArmed = false;
+document.addEventListener("click", e => {
+  const tabBtn = e.target.closest("[data-tab]");
+  if (tabBtn) { S.tab = tabBtn.dataset.tab; save(); renderTabs(); window.scrollTo(0, 0); return; }
+  const el = e.target.closest("[data-action]"); if (!el) return;
+  const act = el.dataset.action, p = pub();
+  switch (act) {
+    case "publish":
+      if (!p) doPublish();
+      else { $("#pubDialogTitle").textContent = `Publish version ${p.version + 1}`; $("#pubNote").value = "Updated by the author"; $("#pubDialog").showModal(); }
+      break;
+    case "pub-cancel": $("#pubDialog").close(); break;
+    case "pub-confirm": $("#pubDialog").close(); doPublish($("#pubNote").value.trim()); break;
+    case "reset":
+      if (!resetArmed) { resetArmed = true; el.textContent = "Click again to reset"; setTimeout(() => { resetArmed = false; el.textContent = "Reset demo"; }, 3000); break; }
+      try { localStorage.removeItem(STORE_KEY); } catch (_) {}
+      S = freshState(); resetArmed = false; el.textContent = "Reset demo"; fillDraftInputs(); renderAll(); toast("Demo reset to Meera's starting draft."); break;
+    case "load-draft": S.draft.title = DEFAULT_TITLE; setDraft(DEFAULT_TEXT); break;
+    case "load-thin": setDraft(THIN_TEXT); break;
+    case "test-dup": { const ps = paras(S.draft.text); const pick = ps.find(x => x.length > 120) || ps[0] || ""; setDraft(S.draft.text + "\n\n" + pick); toast("Duplicated a paragraph. The estimate should not change."); break; }
+    case "test-stuff": setDraft(S.draft.text + "\n\n" + STUFF_LINE); toast("Added a keyword-stuffed line. The estimate should not change."); break;
+    case "insert-example": { const a = analyze(S.draft); if (a.suggestion.ex) setDraft(S.draft.text.trim() + "\n\n" + a.suggestion.ex); break; }
+    case "preset": S.preset = el.dataset.preset; S.terms = clone(PRESETS[S.preset].terms); save(); renderLicence(); break;
+    case "mode": S.terms[el.dataset.use].mode = el.dataset.mode; S.preset = null; save(); renderLicence(); break;
+    case "use-suggested": { const a = analyze(S.draft); S.terms.read.price = round5((a.lo + a.hi) / 2); if (S.terms.read.mode !== "allow" && S.terms.read.mode !== "ask") S.terms.read.mode = "allow"; S.preset = null; save(); renderLicence(); break; }
+    case "view": S.view = el.dataset.view; save(); renderPublic(); break;
+    case "tamper": S.tamper = el.checked; save(); renderPublic(); break;
+    case "buy-read": {
+      const ev = mkEvent({ day: 30, live: true, use: "read", buyer: "You (demo reader)", kind: "person", count: 1, terms: p.terms, v: p.version });
+      if (ev.status === "paid") S.unlocked = true;
+      simAdd(ev, ev.status === "pending" ? "Access requested" : "Simulated purchase"); break;
+    }
+    case "sim-quote": simAdd(mkEvent({ day: 30, live: true, use: "quote", buyer: "Askwell Assistant", kind: "ai", count: 1, terms: p.terms, v: p.version }), "Askwell Assistant quoted your piece"); break;
+    case "sim-read": simAdd(mkEvent({ day: 30, live: true, use: "read", buyer: "Individual readers", kind: "person", count: 1, terms: p.terms, v: p.version }), "A reader bought access"); break;
+    case "approve": case "decline": {
+      const key = el.dataset.key;
+      S.events.forEach(ev => { if (ev.status === "pending" && [ev.buyer, ev.use, ev.v].join("|") === key) {
+        if (act === "approve") { ev.status = "paid"; ev.amount = Math.round(ev.unit * ev.count); ev.live = true; ev.day = 30; ev.ts = Date.now(); applyHold(ev);
+          const d = S.derivs.find(x => x.id === ev.derivId); if (d) { d.status = "paid"; d.approvedLate = true; d.feeAmount = ev.amount; } }
+        else { ev.status = "declined"; const d = S.derivs.find(x => x.id === ev.derivId); if (d) d.status = "declined"; } } });
+      save(); renderUsage(); toast(act === "approve" ? "Approved. Charged at the asking price from that request's licence version." : "Declined · ₹0"); break;
+    }
+    case "rep-respond": {
+      const r = S.reports.find(x => x.id === el.dataset.id), txt = $("#resp-" + r.id).value.trim(), at = [];
+      if ($("#att1-" + r.id).checked) at.push("weigh-in log"); if ($("#att2-" + r.id).checked) at.push("bin photos");
+      if (!txt && !at.length) { toast("Write a response or attach evidence first."); break; }
+      r.timeline.push({ when: "Now", t: `${AUTHOR.name} responded: “${txt || "Evidence attached."}”${at.length ? " Attached: " + at.join(", ") + "." : ""}` });
+      r.responses.push({ txt, at }); save(); renderUsage(); toast("Response sent to the reviewer."); break;
+    }
+    case "rep-evidence": {
+      const r = S.reports.find(x => x.id === el.dataset.id);
+      r.status = "hold"; r.evidence = "Delivery logs showing Riverside cooked for 650, not 900, on 3 of the 10 days";
+      S.hold = { active: true, pct: 30, report: r.id, reason: "The reporter supplied delivery logs that contradict a key figure (Riverside's daily cooking volume). This is enough to check further, but not to decide.", since: Date.now() };
+      r.timeline.push({ when: "Now", t: "Reporter added evidence. Temporary hold: 30% of future payouts for this article, until the review ends." });
+      save(); renderUsage(); renderPublic(); toast("Evidence received, so a temporary hold now applies to future payouts for this article."); break;
+    }
+    case "rep-dismiss": case "rep-correct": case "rep-uphold": {
+      const r = S.reports.find(x => x.id === el.dataset.id); let held = 0;
+      S.events.forEach(ev => { if (ev.holdId === r.id && ev.held) { held += ev.held; if (act === "rep-uphold") ev.refunded += ev.held; ev.held = 0; } });
+      if (S.hold && S.hold.report === r.id) S.hold.active = false;
+      if (act === "rep-dismiss") { r.status = "dismissed"; r.timeline.push({ when: "Now", t: `Dismissed: the creator's evidence holds up. ${money(held)} of held payouts released.` }); }
+      if (act === "rep-correct") { r.status = "corrected"; r.timeline.push({ when: "Now", t: `Resolved: the author published a correction (v${p.version}). ${money(held)} of held payouts released.` }); }
+      if (act === "rep-uphold") { r.status = "upheld"; r.timeline.push({ when: "Now", t: `Upheld: ${money(held)} of held payouts refunded to buyers. Earlier earnings stay with the creator, and future payouts resume normally.` }); }
+      save(); renderUsage(); renderPublic(); toast(`Report ${r.id}: ${r.status}.`); break;
+    }
+    case "go-write": S.tab = "write"; save(); renderTabs(); window.scrollTo(0, 0); toast("Edit the draft, then press Republish to publish a correction."); break;
+  }
+});
+
+fillDraftInputs(); renderAll();
+</script>
+</body>
+</html>
