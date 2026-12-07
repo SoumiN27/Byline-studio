@@ -1,5 +1,4 @@
-# Byline Studio: ZZAZZ.ai campus placement assignment
-
+# Byline Studio — Product Management Case Study
 Byline Studio is a front-end prototype of an AI-era creator studio. A creator writes a piece, gets an honest estimate of what it is worth, sets separate prices and permissions for people and AI systems, publishes it, and tracks every use and payout afterwards.
 
 The prototype follows one fictional creator, **Meera Iyer**, an independent journalist, from her draft of **"Where the Rice Goes"** (an investigation into food waste at the fictional Kaveri University canteens) through to her earnings.
